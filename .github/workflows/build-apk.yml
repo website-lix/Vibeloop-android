@@ -38,35 +38,50 @@ jobs:
           chmod +x source/gradlew
           test -f source/settings.gradle.kts
 
-      - name: Restore stable debug key
+      - name: Configure debug signing key
+        id: signing
         env:
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
-            echo "::error::Set the ANDROID_DEBUG_KEYSTORE_BASE64 repository secret to a stable debug.keystore."
-            exit 1
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > source/debug.keystore
+            keytool -list -v -keystore source/debug.keystore -storepass android -alias androiddebugkey
+            echo "stable_key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::ANDROID_DEBUG_KEYSTORE_BASE64 is not set. This APK will be signed with a temporary key and cannot be reliably updated or used with Firebase Google Sign-In."
+            keytool -genkeypair -v \
+              -keystore source/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "stable_key=false" >> "$GITHUB_OUTPUT"
           fi
-          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > source/debug.keystore
-          keytool -list -v -keystore source/debug.keystore -storepass android -alias androiddebugkey
 
       - name: Build APK
         working-directory: source
         run: ./gradlew --no-daemon assembleDebug
 
+      - name: Prepare browser download
+        run: cp source/app/build/outputs/apk/debug/app-debug.apk VibeLoop.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: VibeLoop-debug-APK
-          path: source/app/build/outputs/apk/debug/app-debug.apk
+          name: VibeLoop-Android-APK
+          path: VibeLoop.apk
           if-no-files-found: error
 
       - name: Publish APK to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.stable_key == 'true'
         working-directory: source
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="app/build/outputs/apk/debug/app-debug.apk"
+          apk="$GITHUB_WORKSPACE/VibeLoop.apk"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
           else
@@ -74,3 +89,7 @@ jobs:
               --title "VibeLoop $GITHUB_REF_NAME" \
               --generate-notes
           fi
+
+      - name: Explain why release publishing was skipped
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.stable_key != 'true'
+        run: echo "::warning::Release publishing was skipped because a stable ANDROID_DEBUG_KEYSTORE_BASE64 secret is required for installable updates."

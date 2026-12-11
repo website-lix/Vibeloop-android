@@ -4,24 +4,24 @@ VibeLoop is a native Android app for meeting people through shared interests. It
 
 ## Download and install
 
-Download the APK from [the latest release](https://github.com/website-lix/Vibeloop-android/releases/latest). On Android, open the downloaded APK and allow installation from your browser or file manager if prompted.
+Download the APK from [the latest release](https://github.com/website-lix/Vibeloop-android/releases/latest), or download the `VibeLoop-Android-APK` artifact ZIP from a successful GitHub Actions run and extract `VibeLoop.apk`. On Android, open the APK in your browser's download list or file manager and allow installation from that source if prompted.
 
 These are debug-signed APKs for direct installation and testing; they are not Google Play releases.
 
 ## Build and publish
 
-The GitHub Actions workflow builds an APK when code is pushed to `main`, when manually started, or when a version tag is pushed. Builds are available as workflow artifacts. To publish an APK as a public release, push a tag such as:
+The GitHub Actions workflow builds an APK when code is pushed to `main` or when manually started. Builds are available as ZIP artifacts, which can be downloaded from the workflow run in a browser. To publish an APK as a public release, first configure the stable signing key below, then push a version tag such as:
 
 ```sh
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The release will include `app-debug.apk`.
+The release will include `VibeLoop.apk`. Without a stable signing key, Actions can still build a temporary debug APK artifact, but it will not be published as a Release and cannot be reliably updated by a later APK.
 
 ### Configure Google Sign-In for CI builds
 
-CI must use the same signing key for every APK. Generate a debug keystore once and keep it private and backed up:
+For consistent updates and Firebase Google Sign-In, CI must use the same signing key for every APK. Generate a debug keystore once and keep it private and backed up:
 
 ```sh
 keytool -genkeypair -v \
