@@ -35,7 +35,7 @@ keytool -genkeypair -v \
   -dname "CN=Android Debug,O=Android,C=US"
 ```
 
-Add the key's SHA-1 fingerprint to the Firebase Android app (`com.aistudio.vibeloop.pcqkbf`) in **Project settings → Your apps → SHA certificate fingerprints**. Find it with:
+Add the key's SHA-1 fingerprint to the Firebase Android app (`com.aistudio.vibeloop.krmxqz`) in **Project settings → Your apps → SHA certificate fingerprints**. Find it with:
 
 ```sh
 keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey
