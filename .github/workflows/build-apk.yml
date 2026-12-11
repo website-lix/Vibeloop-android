@@ -38,17 +38,15 @@ jobs:
           chmod +x source/gradlew
           test -f source/settings.gradle.kts
 
-      - name: Generate debug key
+      - name: Restore stable debug key
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
-          keytool -genkeypair -v \
-            -keystore source/debug.keystore \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+          if [ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::error::Set the ANDROID_DEBUG_KEYSTORE_BASE64 repository secret to a stable debug.keystore."
+            exit 1
+          fi
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > source/debug.keystore
           keytool -list -v -keystore source/debug.keystore -storepass android -alias androiddebugkey
 
       - name: Build APK
