@@ -46,7 +46,18 @@ jobs:
             echo "::error::Set the VIBELOOP_KEYSTORE_BASE64 repository secret to a stable debug.keystore."
             exit 1
           fi
-          printf '%s' "$VIBELOOP_KEYSTORE_BASE64" | base64 --decode > source/debug.keystore
+          if ! printf '%s' "$VIBELOOP_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > source/debug.keystore 2>/dev/null; then
+            echo "::error::VIBELOOP_KEYSTORE_BASE64 is not valid Base64."
+            exit 1
+          fi
+          if [ ! -s source/debug.keystore ]; then
+            echo "::error::VIBELOOP_KEYSTORE_BASE64 decoded to an empty keystore."
+            exit 1
+          fi
+          if ! keytool -list -keystore source/debug.keystore -storepass android >/dev/null 2>&1; then
+            echo "::error::The secret is not a valid keystore or its file password is not android."
+            exit 1
+          fi
           keytool -list -v -keystore source/debug.keystore -storepass android -alias androiddebugkey
 
       - name: Build APK
