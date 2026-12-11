@@ -41,7 +41,7 @@ Add the key's SHA-1 fingerprint to the Firebase Android app (`com.aistudio.vibel
 keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey
 ```
 
-Then set the repository Actions secret `ANDROID_DEBUG_KEYSTORE_BASE64` to the one-line Base64 encoding of this keystore (`base64 < debug.keystore | tr -d '\n'`). Never commit the keystore or its Base64 contents. If Firebase provides an updated `google-services.json` after registering the fingerprint, replace `app/google-services.json` inside `remix-vibeloop.zip`.
+Then set the repository Actions secret `VIBELOOP_KEYSTORE_BASE64` to the one-line Base64 encoding of this keystore (`base64 < debug.keystore | tr -d '\n'`). Never commit the keystore or its Base64 contents. If Firebase provides an updated `google-services.json` after registering the fingerprint, replace `app/google-services.json` inside `remix-vibeloop.zip`.
 
 ## Build locally
 
